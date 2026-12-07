@@ -555,7 +555,7 @@ body.dbgOn #dbgTab{display:none}
   // the ice on every face-up frozen card cracks with the STREAK BONUS bar, and a full bar (a streak milestone) breaks
   // the ice on thawPerStreak face-up frozen cards (a level-editor setting, default 1). The others crack again from zero.
   // A stock draw breaks the streak, so the cracks heal.
-  // The Melt booster melts every face-up frozen card. See meltChance / deadEnd / useThaw.
+  // The Melt booster melts every frozen card on the board, face-up or face-down. See meltChance / deadEnd / useThaw.
   function openFrozen(st) { return st.cards.filter(c => c.ice && faceUp(st, c)); }
   function allOpenFrozen(st) { const open = st.cards.filter(c => faceUp(st, c)); return open.length > 0 && open.every(c => c.ice); }
   // A face-up frozen card that could be played right now if it were not frozen: the moment the Melt booster shows.
@@ -566,9 +566,10 @@ body.dbgOn #dbgTab{display:none}
   }
   // Dead end: every open board card is frozen, so no play and no streak is possible. Only a Thaw (or ending the level) helps.
   function deadEnd(st) { return !!st.frozenTotal && !won(st) && allOpenFrozen(st); }
-  // Thaw booster: melts every face-up frozen card. Face-down frozen cards keep their ice.
+  // Thaw booster: melts every frozen card left on the board, face-up and face-down alike.
+  function allFrozen(st) { return st.cards.filter(c => c.ice && !c.removed); }
   function useThaw(st) {
-    const list = openFrozen(st); if (!list.length) return false;
+    const list = allFrozen(st); if (!list.length) return false;
     list.forEach(c => { c.ice = 0; st.events.push({ t: 'thaw', id: c.id, src: 'booster' }); });
     st.thawsUsed = (st.thawsUsed || 0) + 1; st.undoable = [];
     return true;
@@ -748,7 +749,7 @@ body.dbgOn #dbgTab{display:none}
     };
   }
 
-  const API = { rng, shuffle, LAYOUTS, LAYOUT_ORDER, coverMap, deal, top, faceUp, matches, playable, playableCards, won, stuck, play, draw, useWild, addFive, undo, solve, botWinRate, rewardFor, SUITS, WILD, simulate, openFrozen, meltChance, allOpenFrozen, deadEnd, useThaw, boostRemove, boostStreak, boostStock };
+  const API = { rng, shuffle, LAYOUTS, LAYOUT_ORDER, coverMap, deal, top, faceUp, matches, playable, playableCards, won, stuck, play, draw, useWild, addFive, undo, solve, botWinRate, rewardFor, SUITS, WILD, simulate, openFrozen, allFrozen, meltChance, allOpenFrozen, deadEnd, useThaw, boostRemove, boostStreak, boostStock };
   if (typeof module !== 'undefined') module.exports = API; else root.Engine = API;
 })(this);
 </script>
@@ -1238,14 +1239,13 @@ function refreezeFTUE() {
 }
 // ------------------------------------------------------------ MELT booster (code name: thaw)
 function freeThaw() { if (G && G.giftMelt) return true; return !!(G && G.dead && (P.deadLoss[P.sel] || 0) >= CFG.thaw_free_after && !G.freeUsed); }
-// Shown only while a frozen card is face up. It pops in the first time a face-up frozen card could be played if it
-// were not frozen (E.meltChance), or at a dead end, and then stays while frozen cards are face up.
-// Once it has popped in, it stays up (with its price) while any ice is left on the board; dimmed while no frozen card is face up.
+// Shown (and usable) whenever any ice is left on the board, even if every frozen card is still face down.
+// G.meltOn only times the first-time tutorial: a face-up frozen card that could be played if it were not frozen
+// (E.meltChance), or a dead end.
 function meltShow() {
   if (!G || G.L.villain !== 'Frozen Curse' || G.ended || !G.st.cards.some(c => c.ice && !c.removed)) { if (G) G.meltOn = 0; return false; }
-  if (!E.openFrozen(G.st).length) return !!G.meltOn;
   if (G.dead || E.meltChance(G.st)) G.meltOn = 1;
-  return !!G.meltOn;
+  return true;
 }
 function renderThaw() {
   const b = $('#thawBtn'), c = $('#thawCost'), was = b.style.display === 'flex';
@@ -1257,7 +1257,7 @@ function renderThaw() {
   $('#thawN').style.display = P.thaws > 0 && !fr ? 'flex' : 'none'; $('#thawN').textContent = P.thaws;
   c.style.display = P.thaws > 0 || fr ? 'none' : 'flex'; c.innerHTML = `<span class="ci"></span>${fmt(PRC('thaw'))}`;
   b.classList.toggle('pulse', !!G.dead);
-  b.classList.toggle('idle', !E.openFrozen(G.st).length);
+  b.classList.remove('idle');
 }
 // The first time the Melt pops in (a chance or a dead end): the game's tutorial, with one free Melt.
 function meltCheck() {
@@ -1391,7 +1391,7 @@ const UI = {
   },
   async thaw() {
     if (!G || G.busy || G.ended) return;
-    const st = G.st, list = E.openFrozen(st);
+    const st = G.st, list = E.allFrozen(st);
     if (!list.length) { $('#thawBtn').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(6deg)' }, { transform: 'none' }], { duration: 400 * P.speed }); return; }
     unpoint();
     const free = freeThaw(); let price = 0;
