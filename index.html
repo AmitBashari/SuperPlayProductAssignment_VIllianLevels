@@ -818,6 +818,7 @@ function fresh() {
 }
 let P;
 try { P = Object.assign(fresh(), JSON.parse(localStorage.getItem(FEAT.key) || '{}')); } catch (e) { P = fresh(); }
+P.sel = FEAT.first; // every visit opens on the prototype's main level, not the last debug pick
 P.speed = P.speed || 1;
 const save = () => { try { localStorage.setItem(FEAT.key, JSON.stringify(P)); } catch (e) {} DBG.render(); };
 const lvl = () => LV[P.sel];
@@ -1908,6 +1909,12 @@ const FPU = {
       <div class="btn g" style="${POPB}" onclick="event.stopPropagation();FPU.equip('stitch',0);closePop();renderHome()">EQUIP</div></div>`);
   },
   later() { closePop(); renderHome(); },
+  // debug: equip a friend; Stitch not owned yet starts the season, as in the game (leaves any level first)
+  dbgEquip(id) {
+    closePop(); $('#tut').classList.remove('on');
+    if (id === 'stitch' && !fpHas('stitch')) { if (G) { unpoint(); endReveal(); G = null; } FPU.seasonStart(); return; }
+    FPU.equip(id, 0); closePop(); renderHome();
+  },
   introDone() { P.ftue.fpIntro = 1; save(); renderHome(); preLevel(); },
   seasonEnd() {
     if (!P.fp.season.on) return;
@@ -2017,7 +2024,7 @@ const DBG = {
   },
   fpHTML(b) {
     const id = P.fp.eq;
-    return `<h3>Friend Powers</h3>${['tink', 'stitch'].map(k => b('Equip ' + FR[k].name, `FPU.equip('${k}',0);closePop();renderHome()`, P.fp.eq === k)).join('')}${b('Charge full', 'if(G&&G.fp){G.fp.ch=100;renderFriend()}')}${b('Growth +3 wins', `P.fp.fr[P.fp.eq].xp+=9;save();renderHome()`)}${b('Reset growth', `P.fp.fr[P.fp.eq].xp=0;save();renderHome()`)}`
+    return `<h3>Friend Powers</h3>${['tink', 'stitch'].map(k => b(fpHas(k) ? 'Equip ' + FR[k].name : 'Get ' + FR[k].name + ' (starts the season)', `FPU.dbgEquip('${k}')`, P.fp.eq === k)).join('')}${b('Charge full', 'if(G&&G.fp){G.fp.ch=100;renderFriend()}')}${b('Growth +3 wins', `P.fp.fr[P.fp.eq].xp+=9;save();renderHome()`)}${b('Reset growth', `P.fp.fr[P.fp.eq].xp=0;save();renderHome()`)}`
       + `<div class="note">${FR[id].name}: ${FR[id].pw(fpN(id)).toLowerCase()} · growth ${P.fp.fr[id].xp} (win +${FP_WIN}, loss +${FP_LOSE}) · ${fpWins(id) || 'max power'}. Charge: match +${CH_MATCH}%, streak milestone +${CH_MS}%, draw 0.</div>`
       + `<h3>Magical Friends season</h3>${b(P.fp.season.on ? 'Season LIVE' : 'Start season (Stitch on trial)', 'FPU.seasonStart()', P.fp.season.on)}${b('+1 tier', 'if(P.fp.season.on){P.fp.season.tiers++;save();if(P.fp.season.tiers>=P.fp.season.total)seasonDone();else renderHome()}')}${b('End season unfinished', 'FPU.seasonEnd()')}<div class="note">Tiers ${P.fp.season.tiers}/${P.fp.season.total}. Stitch: ${P.fp.fr.stitch.kept ? 'kept' : P.fp.fr.stitch.trial ? 'trial' : 'not owned'}.</div>`;
   },
