@@ -823,7 +823,7 @@ P.speed = P.speed || 1;
 const save = () => { try { localStorage.setItem(FEAT.key, JSON.stringify(P)); } catch (e) {} DBG.render(); };
 const lvl = () => LV[P.sel];
 const BETS = [{ m: 1, n: 'STANDARD' }, { m: 2, n: 'MEGA' }, { m: 4, n: 'EPIC' }];
-// Prices come from the game's own level table (LevelCostDataV2) via the Excel Prices sheet.
+// Prices come from the game's own level table (LevelCostDataV2) via the Prices tab of the Balance sheet.
 // Entry fee × bet. Boosters × the game's booster multiplier (Mega 1.88, Epic 3.36). Thaw = Wild × 1.2.
 const BM = m => (m === 2 ? CFG.boost_mega : m === 4 ? CFG.boost_epic : 1);
 const r100 = x => Math.round(x / 100) * 100;
@@ -2019,7 +2019,7 @@ const DBG = {
   sim() {
     const n = +($('#simN') || { value: 10000 }).value || 10000;
     const r = E.simulate(CFG, DATA.schedule, n, Date.now() & 0xffff);
-    P.simHTML = `<table><tr><td class="k">First-try wins</td><td>${(r.ft_rate * 100).toFixed(1)}%</td></tr><tr><td class="k">Extra stars (lvl 50–400)</td><td>+${(r.extra_star_pct * 100).toFixed(1)}%</td></tr><tr><td class="k">Event items / event week</td><td>${r.items_week_low}</td></tr><tr><td class="k">Attempts per villain level</td><td>${r.attempts}</td></tr><tr><td class="k">Hit the easy deal</td><td>${(r.pity_rate * 100).toFixed(1)}%</td></tr></table><div class="note">${n.toLocaleString()} players. Excel Simulation sheet uses seed 12345.</div>`;
+    P.simHTML = `<table><tr><td class="k">First-try wins</td><td>${(r.ft_rate * 100).toFixed(1)}%</td></tr><tr><td class="k">Extra stars (lvl 50–400)</td><td>+${(r.extra_star_pct * 100).toFixed(1)}%</td></tr><tr><td class="k">Event items / event week</td><td>${r.items_week_low}</td></tr><tr><td class="k">Attempts per villain level</td><td>${r.attempts}</td></tr><tr><td class="k">Hit the easy deal</td><td>${(r.pity_rate * 100).toFixed(1)}%</td></tr></table><div class="note">${n.toLocaleString()} players. Same logic as the Simulation tab in the Balance sheet.</div>`;
     save();
   },
   fpHTML(b) {
@@ -2036,7 +2036,7 @@ const DBG = {
     if (!this.open) return;
     const L = lvl(), O = DATA.out;
     const b = (lab, fn, on) => `<button class="${on ? 'on' : ''}" onclick="${fn}">${lab}</button>`;
-    $('#dbg').innerHTML = `<div style="position:absolute;right:12px;top:10px;width:30px;height:30px;border-radius:50%;background:#e3313b;color:#fff;font:700 16px/30px 'Segoe UI';text-align:center;cursor:pointer" onclick="DBG.toggle()">✕</div><div style="font:800 15px 'Segoe UI'">${FEAT.title} · Debug</div><div class="note">Press D to toggle.${FEAT.villain ? ' Villain numbers come from Villain_Levels_Balance.xlsx.' : ''}</div>
+    $('#dbg').innerHTML = `<div style="position:absolute;right:12px;top:10px;width:30px;height:30px;border-radius:50%;background:#e3313b;color:#fff;font:700 16px/30px 'Segoe UI';text-align:center;cursor:pointer" onclick="DBG.toggle()">✕</div><div style="font:800 15px 'Segoe UI'">${FEAT.title} · Debug</div><div class="note">Press D to toggle.${FEAT.villain ? ' Villain numbers come from the Balance sheet.' : ''}</div>
     <h3>Pick a level</h3>${GROUPS.map(([g, ks]) => `<div class="lv"><span class="lvg">${g || 'Normal'}</span>${ks.map(k => b(`${LV[k].label}<small>Level ${LV[k].level}</small>`, `UI.pick('${k}')`, P.sel === k)).join('')}</div>`).join('')}
     <div class="note">Deal ${L.seed} · ${L.spec.layout} · bot win rate ${(L.botRate * 100).toFixed(0)}% · solver: winnable without boosters.</div>
     <h3>In level</h3>${b('Win now', 'DBG.win()')}${b('Lose now', 'DBG.lose()')}${b('Empty stock', 'DBG.empty()')}${b('Play 1 move', 'DBG.auto()')}${b('Hints ' + (P.hints ? 'on' : 'off'), `DBG.set('hints',${!P.hints})`, P.hints)}
