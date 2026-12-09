@@ -1648,9 +1648,9 @@ function renderTasks() {
 // Its charge fills a bar on the chest. When it is full the friend glows: tap the friend to use the power.
 const FR = {
   tink: { name: 'Tinker Bell', kind: 'peek', base: 3, rate: 1, bg: 'radial-gradient(circle at 50% 38%,#fbfff0,#bfe98f 62%,#6cbf4e)',
-    pw: n => `Shows the next ${n} cards`, nx: n => `shows the next ${n} cards` },
+    pw: n => `Shows up to the next ${n} cards`, nx: n => `shows up to the next ${n} cards` },
   stitch: { name: 'Stitch', kind: 'destroy', base: 1, rate: 0.6, bg: 'radial-gradient(circle at 50% 38%,#f4fff0,#a8e88f 62%,#55b44a)',
-    pw: n => `Destroys ${n} card${n > 1 ? 's' : ''}`, nx: n => `destroys ${n} cards` },
+    pw: n => n > 1 ? `Destroys up to ${n} cards` : 'Destroys 1 card', nx: n => `destroys up to ${n} cards` },
 };
 const FP_THR = [12, 30];               // growth points for power level 2 and 3
 const FP_WIN = 3, FP_LOSE = 1;         // a win grows the friend more than a loss
@@ -1660,11 +1660,13 @@ const CH_MATCH = 10, CH_MS = 35;       // charge: a board match (Wild included) 
 const BITE = "path('M10 0 H40 A7 7 0 0 0 49 8 A7 7 0 0 0 57 17 A7 7 0 0 0 64 27 A7 7 0 0 0 74 34 V94 A10 10 0 0 1 64 104 H10 A10 10 0 0 1 0 94 V10 A10 10 0 0 1 10 0 Z')";
 const ckey = c => c.r + '_' + c.s;
 // Tinker Bell's peek: the next stock cards she showed lie face up beside the stock, the next one nearest, until drawn.
+// Peeked cards lie left of the stock. Up to 3 sit apart; 4 or 5 fan closer so they stay clear of the mascot.
+const peekX = (i, n) => STOCK.x - 76 - i * (n > 3 ? Math.floor(134 / (n - 1)) : 62);
 function fpPeekRender() {
   document.querySelectorAll('#peekRow').forEach(e => e.remove());
   if (!G || !G.fp || !G.fp.seen.size) return;
-  const st = G.st, top = st.stock.slice(-3).reverse(), out = [];
-  top.forEach((c, i) => { if (G.fp.seen.has(ckey(c))) out.push(`<div class="card face ${c.s === 1 || c.s === 2 ? 'rd' : 'bk'} peek" style="left:${STOCK.x - 76 - i * 62}px;top:${STOCK.y}px;z-index:${40 - i}">${faceInner(c)}</div>`); });
+  const st = G.st, top = st.stock.slice(-5).reverse().filter(c => G.fp.seen.has(ckey(c))), out = [];
+  top.forEach((c, i) => out.push(`<div class="card face ${c.s === 1 || c.s === 2 ? 'rd' : 'bk'} peek" style="left:${peekX(i, top.length)}px;top:${STOCK.y}px;z-index:${40 - i}">${faceInner(c)}</div>`));
   if (out.length) $('#stockArea').insertAdjacentHTML('beforeend', `<div id="peekRow">${out.join('')}</div>`);
 }
 // Drawings. viewBox 130×150: the friend leans on the chest; its arms rest on the lid.
@@ -1793,12 +1795,11 @@ async function fpFire() {
     const pick = st.stock.slice(-n).reverse();
     const sp = ghost(spark, from.x, from.y); const top = { x: STOCK.x + (st.stock.length - 1) * STOCK.step + 22, y: STOCK.y + 30 };
     await flyEl(sp, from, top, { arc: -70, ms: 520, peak: 1.6 }); sp.remove(); burst(top.x + 15, top.y + 20, '#fff6b0');
-    for (let i = 0; i < pick.length && i < 3; i++) {
+    for (let i = 0; i < pick.length; i++) {
       const c = pick[i], g = ghost('<div class="card back" style="position:relative;left:0;top:0"></div>', top.x - 22, STOCK.y);
-      await flyEl(g, { x: top.x - 22, y: STOCK.y }, { x: STOCK.x - 76 - i * 62, y: STOCK.y }, { arc: -50, ms: 360, peak: 1.08 });
+      await flyEl(g, { x: top.x - 22, y: STOCK.y }, { x: peekX(i, pick.length), y: STOCK.y }, { arc: -50, ms: 360, peak: 1.08 });
       await flipEl(g.firstChild, c); g.remove(); G.fp.seen.add(ckey(c)); renderStock();
     }
-    pick.slice(3).forEach(c => G.fp.seen.add(ckey(c)));
     G.busy = false; renderFriend(); return;
   }
   // destroy: the best face-up cards (the ones covering the most) burst and leave the board. Not a match: no streak, no charge.
@@ -1921,8 +1922,8 @@ const FPU = {
 // ------------------------------------------------------------ pre-level boosters
 const BST = [
   { k: 'es', n: 'Extra Stock', d: '+3 cards' },
-  { k: 'cr', n: 'Card Removal', d: 'Clears 3 cards' },
-  { k: 'sb', n: 'Streak Boost', d: 'Streak starts at 2' },
+  { k: 'cr', n: 'Card Removal', d: 'Up to 3 cards' },
+  { k: 'sb', n: 'Streak Boost', d: 'Starts at 2 dots' },
 ];
 // Price = a share of the in-level booster it is closest to, from the game's level price table; scaled by the bet.
 function bPrice(k, L, m) {
