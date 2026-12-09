@@ -2130,7 +2130,7 @@ if (SHOT) {
     all_level: () => { skip(); P.bsel = { es: true, cr: true, sb: true }; go('u_med'); setTimeout(() => steps(4), 1400); setTimeout(() => { G.fp.ch = 80; renderFriend(); }, 3200); },
   };
   (S[SHOT] || S.home)();
-} else { renderHome(); DBG.toggle(); }
+} else { renderHome(); if (innerWidth >= 1000) DBG.toggle(); } // phones start on the full game; the DEBUG tab opens the panel
 </script>
 </body>
 </html>
